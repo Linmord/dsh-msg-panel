@@ -2,7 +2,7 @@
 
 DSH 消息面板插件。左栏入口 + 主区面板，汇总 X / YouTube / GitHub / 健康 / 饮食等消息。
 
-## (可用性很低 目前还需要依靠大模型驱动)
+## (可用性很低 目前还需要依靠大模型驱动、聊胜于无)
 <img width="2115" height="471" alt="image" src="https://github.com/user-attachments/assets/21c80f39-44f4-4c27-92d2-3566b9fd7fa6" />
 
 ## 结构
