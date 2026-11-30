@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>消息面板</title>
+<style>
+:root{color-scheme:dark light;--bg:#0f1216;--fg:#e8eaed;--mut:#9aa0a6;--faint:#71767b;--line:#2a3038;--card:#171b21;--hover:#1e242d;--acc:#7aa2f7}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f7f8fa;--fg:#1f2329;--mut:#6b7280;--faint:#9ca3af;--line:#e2e5ea;--card:#fff;--hover:#f0f2f5;--acc:#2f6fed}
+.mp-btn{background:#fff;border-color:#d4dae3;color:#2b3138;box-shadow:0 1px 2px rgba(20,30,50,.06)}
+.mp-btn:hover{background:#eef4ff;border-color:var(--acc);color:var(--acc)}
+.mp-head button{background:#eef1f5;border-color:#d4dae3;color:#3a4149}
+.mp-head button:hover{background:#e2e8f2;border-color:var(--acc);color:var(--acc)}
+.mp-head .ar{color:#59616c}
+.mp-head .cnt{background:#eef1f5;color:#59616c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI",sans-serif;padding:20px 22px 40px}
+.mp-top{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.mp-top h2{font-size:21px;font-weight:600;margin:0;letter-spacing:.3px}
+.mp-top .sub{color:var(--mut);font-size:12px;margin-left:2px}
+.mp-btn{background:var(--card);border:1px solid var(--line);color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12.5px}
+.mp-btn:hover{border-color:var(--acc);background:var(--hover)}
+.mp-top .spacer{margin-left:auto}
+.mp-prog{height:3px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 0 14px;position:sticky;top:0;z-index:6}
+.mp-prog i{display:block;height:100%;width:35%;background:linear-gradient(90deg,transparent,var(--acc),transparent);animation:sl 1.2s linear infinite}
+@keyframes sl{from{transform:translateX(-110%)}to{transform:translateX(390%)}}
+.mp-group{margin-bottom:22px}
+.mp-group h4{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--faint);margin:0 0 10px 2px}
+.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
+.mp-card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mp-head{display:flex;align-items:center;gap:9px;padding:11px 13px;cursor:pointer;user-select:none;border-left:3px solid transparent}
+.mp-head:hover{background:var(--hover)}
+.mp-head .ic{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mp-head .nm{font-weight:600;font-size:13.5px}
+.mp-head .cnt{color:var(--mut);font-size:11px;background:var(--hover);border-radius:10px;padding:1px 7px}
+.mp-head button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:6px;cursor:pointer;font-size:12px;padding:2px 8px}
+.mp-head button:hover{color:var(--acc);border-color:var(--acc)}
+.mp-head .login{margin-left:auto;color:#f0883e;border-color:#f0883e66}
+.mp-head .ar{margin-left:auto;color:var(--mut);transition:transform .15s}
+.mp-card.open .mp-head .ar{transform:rotate(180deg)}
+.mp-body{padding:0 13px 10px}
+.mp-row{padding:7px 0;border-top:1px solid var(--line)}
+.mp-row:first-child{border-top:0}
+.mp-row a{color:var(--fg);text-decoration:none}
+.mp-row a:hover{text-decoration:underline;color:var(--acc)}
+.mp-row .fresh{color:#3fb950}
+.mp-row .meta{color:var(--mut);font-size:12px;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.mp-empty{color:var(--mut);padding:10px 0;font-size:12px}
+.mp-err{color:#f85149;background:#f8514915;border:1px solid #f8514940;border-radius:6px;padding:6px 8px;margin:6px 0;font-size:12px}
+.mp-foot{color:var(--faint);font-size:11px;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="mp-top">
+  <h2>消息面板</h2>
+  <span class="sub" id="sub">加载中…</span>
+  <button class="mp-btn spacer" id="rfAll">↻ 全部刷新</button>
+  <button class="mp-btn" id="tgAll">全部收起</button>
+</div>
+<div class="mp-prog" id="prog" style="display:none"><i></i></div>
+<div id="groups"></div>
+<div class="mp-foot">数据源：本地抓取 · 点条目打开原文</div>
+<script>
+const ROUTE="/msg-panel-api";
+const GROUPS=[{name:"消息",ids:["x","xtl","gh","ghtrend"]},{name:"视频",ids:["yt","ytrec","ytn"]},{name:"生活",ids:["plan","note","diet","med","recipe","health"]}];
+const LABEL={x:"X 通知",xtl:"X 时间线",gh:"GitHub 通知",ghtrend:"GitHub 热点",yt:"YouTube 订阅",ytrec:"YouTube 推荐",ytn:"YouTube 通知",plan:"用餐计划",note:"约定",diet:"今日摄入",med:"用药",recipe:"菜谱",health:"健康"};
+let collapsed=(()=>{try{return new Set(JSON.parse(localStorage.getItem("dsh-msg-panel/collapsed")||"[]"))}catch{return new Set(["yt","xtl","ytrec"])}})();
+function save(){try{localStorage.setItem("dsh-msg-panel/collapsed",JSON.stringify([...collapsed]))}catch{}}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(d){
+  const sub=document.getElementById("sub");
+  sub.textContent="更新 "+(d.updatedAt?new Date(d.updatedAt).toLocaleString("zh-CN"):"—")+(d.error?" · 错误 "+d.error:"")+(d.queued&&d.queued.length?" · 排队 "+d.queued.length:"");
+  document.getElementById("prog").style.display=d.running?"block":"none";
+  const by=new Map((d.sections||[]).map(s=>[s.id||"",s]));
+  const root=document.getElementById("groups");root.innerHTML="";
+  for(const g of GROUPS){
+    const secs=g.ids.map(id=>by.get(id)).filter(Boolean);if(!secs.length)continue;
+    const gs=document.createElement("section");gs.className="mp-group";
+    const h4=document.createElement("h4");h4.textContent=g.name;gs.appendChild(h4);
+    const grid=document.createElement("div");grid.className="mp-grid";
+    for(const s of secs){
+      const id=s.id||"",open=!collapsed.has(id),isLogin=!!(s.needAuth||(s.error&&/登录|LOGGED_IN|人机/.test(s.error)));
+      const c=document.createElement("div");c.className="mp-card"+(open?" open":"");
+      const head=document.createElement("div");head.className="mp-head";head.dataset.id=id;
+      head.innerHTML='<span class="ic">◈</span><span class="nm">'+esc(s.name||LABEL[id]||id)+'</span>'+(s.stale?'<span class="cnt" title="拉取失败，显示上次的">旧</span>':'')+'<span class="cnt">'+(s.items||[]).length+'</span>'+(isLogin?'<button class="login" data-act="login">去登录</button>':'')+'<button data-act="rf" title="刷新这一栏">↻</button><span class="ar">▾</span>';
+      grid.appendChild(c);c.appendChild(head);
+      if(open){
+        const b=document.createElement("div");b.className="mp-body";
+        if(s.error)b.innerHTML='<div class="mp-err">'+esc(s.error)+'</div>';
+        if(!(s.items||[]).length){const e=document.createElement("div");e.className="mp-empty";e.textContent=s.error?"":"（空）";b.appendChild(e)}
+        for(const it of s.items||[]){
+          const row=document.createElement("div");row.className="mp-row";
+          const t=it.url?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener noreferrer" title="点击打开原文">'+esc(it.title)+'</a>':esc(it.title);
+          row.innerHTML=(it.fresh?'<span class="fresh">● </span>':'')+t+(it.meta?'<div class="meta">'+esc(it.meta)+'</div>':'');
+          b.appendChild(row);
+        }
+        c.appendChild(b);
+      }
+    }
+    gs.appendChild(grid);root.appendChild(gs);
+  }
+  root.querySelectorAll(".mp-head").forEach(el=>el.addEventListener("click",e=>{
+    const act=e.target.dataset.act,id=el.dataset.id;
+    if(act==="rf"){e.stopPropagation();fetch(ROUTE+"/refresh?src="+encodeURIComponent(id),{method:"POST"}).then(load);return}
+    if(act==="login"){e.stopPropagation();fetch(ROUTE+"/relogin?site="+(/^(x|xtl)$/.test(id)?"x":"yt"),{method:"POST"}).then(()=>setTimeout(load,1200));return}
+    if(collapsed.has(id))collapsed.delete(id);else collapsed.add(id);save();render(d);
+  }));
+  const all=(d.sections||[]).length&&(d.sections||[]).every(s=>collapsed.has(s.id||""));
+  document.getElementById("tgAll").textContent=all?"全部展开":"全部收起";
+}
+document.getElementById("rfAll").onclick=()=>fetch(ROUTE+"/refresh?src=all",{method:"POST"}).then(load);
+document.getElementById("tgAll").onclick=()=>{
+  const s=window.__lastData||{sections:[]};
+  const all=(s.sections||[]).length&&(s.sections||[]).every(x=>collapsed.has(x.id||""));
+  collapsed=all?new Set():new Set((s.sections||[]).map(x=>x.id||""));save();
+  render(s);
+};
+async function load(){try{const d=await (await fetch(ROUTE+"/data",{cache:"no-store"})).json();window.__lastData=d;render(d)}catch(e){document.getElementById("sub").textContent="加载失败 "+e}}
+load();setInterval(load,4000);
+</script>
+</body>
+</html>
