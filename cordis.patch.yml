@@ -1,0 +1,5 @@
+# 消息面板：宿主 /msg-panel-api 路由 + 客户端三槽注入。
+- insert:
+    - id: dsh-msg-panel
+      name: 'dsh-msg-panel'
+      config: {}
