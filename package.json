@@ -1,6 +1,6 @@
 {
   "name": "dsh-msg-panel",
-  "version": "1.2.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "DSH 消息面板：左栏入口 + 主区面板，汇总 X / YouTube / GitHub / 健康 / 饮食等消息。",
@@ -13,9 +13,7 @@
   },
   "files": [
     "lib/",
-    "cordis.patch.yml",
-    "README.md",
-    "LICENSE"
+    "cordis.patch.yml"
   ],
   "engines": {
     "node": ">=20"

@@ -1,9 +1,8 @@
 # dsh-msg-panel
 
-DSH 消息面板插件。左栏入口 + 主区面板，汇总 X / YouTube / GitHub / 健康 / 饮食等消息。
+DSH 消息面板插件。左栏入口 + 主区面板，汇总 X / YouTube / GitHub / B站 / 健康 / 饮食等消息。
 
-## (可用性很低 目前还需要依靠大模型驱动、聊胜于无)
-<img width="2115" height="471" alt="image" src="https://github.com/user-attachments/assets/21c80f39-44f4-4c27-92d2-3566b9fd7fa6" />
+B站两栏（推荐 / 消息）由 `bilicli.mjs` 提供：推荐流匿名可用；消息（私信+回复+赞）需要登录态，凭据在 `~/.dsh/state/bili-auth.json`，可用 `bilicli login` 扫码，或从 PiliPlus 客户端导出的账号 JSON 导入。
 
 ## 结构
 
